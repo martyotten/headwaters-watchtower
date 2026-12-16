@@ -5,7 +5,7 @@
 #   SITE_URLS='["https://www.example.com"]' OWNER_EMAIL=you@example.com \
 #   ANTHROPIC_API_KEY=sk-ant-... scripts/deploy.sh
 #
-# Optional: LOCATION, RECORDS_STORAGE_ACCOUNT_ID, RECORDS_CONTAINERS.
+# Optional: LOCATION, RECORDS_SQL_SERVER (printed by scripts/deploy_records_db.sh).
 set -euo pipefail
 cd "$(dirname "$0")/.."
 : "${SITE_URLS:?set SITE_URLS to a JSON array of URLs}"
@@ -20,8 +20,7 @@ az deployment sub create \
   --template-file infra/main.bicep \
   --parameters location="$LOCATION" siteUrls="$SITE_URLS" ownerEmail="$OWNER_EMAIL" \
                anthropicApiKey="$ANTHROPIC_API_KEY" \
-               recordsStorageAccountId="${RECORDS_STORAGE_ACCOUNT_ID:-}" \
-               recordsContainers="${RECORDS_CONTAINERS:-}" \
+               recordsSqlServer="${RECORDS_SQL_SERVER:-}" \
   --output none
 
 APP=$(az deployment sub show --name watchtower --query properties.outputs.functionAppName.value -o tsv)

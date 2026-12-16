@@ -1,8 +1,7 @@
 #!/usr/bin/env bash
 # Delete everything Watchtower created: the whole rg-watchtower resource group.
-# The Headwaters site and records are never in this group, so they are not touched.
-# The one thing outside it is the read-only role on the records storage account (if you set one);
-# it is removed too, below.
+# The Headwaters site and the records database (rg-headwaters-records) are never in this group,
+# so they are not touched. Any role assignments the Watchtower identity holds are removed first.
 set -euo pipefail
 RG=${RG:-rg-watchtower}
 az group show -n "$RG" -o none 2>/dev/null || { echo "$RG does not exist. Nothing to do."; exit 0; }

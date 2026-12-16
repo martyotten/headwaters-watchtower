@@ -20,6 +20,7 @@ jobs:
       - run: ruff check .
       - run: pytest -q
       - run: az bicep build --file infra/main.bicep --stdout > /dev/null
+      - run: az bicep build --file infra/records-db.bicep --stdout > /dev/null
 
   # Runs only once you have set up GitHub-to-Azure OIDC and the repo variable WATCHTOWER_DEPLOY=true.
   # See README.md, "Automate deploys".
@@ -46,8 +47,7 @@ jobs:
             --parameters siteUrls='${{ vars.WATCHTOWER_SITE_URLS }}' \
                          ownerEmail='${{ secrets.WATCHTOWER_OWNER_EMAIL }}' \
                          anthropicApiKey='${{ secrets.ANTHROPIC_API_KEY }}' \
-                         recordsStorageAccountId='${{ vars.WATCHTOWER_RECORDS_STORAGE_ACCOUNT_ID }}' \
-                         recordsContainers='${{ vars.WATCHTOWER_RECORDS_CONTAINERS }}' \
+                         recordsSqlServer='${{ vars.WATCHTOWER_RECORDS_SQL_SERVER }}' \
             --output none
           echo "app=$(az deployment sub show --name watchtower --query properties.outputs.functionAppName.value -o tsv)" >> "$GITHUB_OUTPUT"
       - uses: Azure/functions-action@v1

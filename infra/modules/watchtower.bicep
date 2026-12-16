@@ -12,8 +12,8 @@ param dailyCapGb string
 param monthlyBudgetUsd int
 param budgetStartDate string
 param monthlyClaudeBudgetUsd int
-param recordsAccountUrl string
-param recordsContainers string
+param recordsSqlServer string
+param recordsSqlDatabase string
 
 var suffix = uniqueString(resourceGroup().id)
 var functionAppName = '${prefix}-func-${suffix}'
@@ -175,8 +175,8 @@ resource functionApp 'Microsoft.Web/sites@2024-04-01' = {
         { name: 'SITE_URLS', value: join(siteUrls, ',') }
         { name: 'LOG_ANALYTICS_WORKSPACE_ID', value: logs.properties.customerId }
         { name: 'COST_SCOPE', value: resourceGroup().id }
-        { name: 'RECORDS_ACCOUNT_URL', value: recordsAccountUrl }
-        { name: 'RECORDS_CONTAINERS', value: recordsContainers }
+        { name: 'RECORDS_SQL_SERVER', value: recordsSqlServer }
+        { name: 'RECORDS_SQL_DATABASE', value: recordsSqlDatabase }
         { name: 'DIGEST_TO', value: ownerEmail }
         { name: 'DIGEST_FROM', value: digestSender }
         { name: 'MONTHLY_CLAUDE_BUDGET_USD', value: string(monthlyClaudeBudgetUsd) }

@@ -42,11 +42,11 @@ param budgetStartDate string = '${utcNow('yyyy-MM')}-01'
 @description('Monthly cap the digest enforces on its own Claude spend, in USD.')
 param monthlyClaudeBudgetUsd int = 2
 
-@description('Optional: resource id of the storage account that holds the records. Empty skips the records scan.')
-param recordsStorageAccountId string = ''
+@description('Optional: records database server FQDN (output of infra/records-db.bicep). Empty skips the records scan.')
+param recordsSqlServer string = ''
 
-@description('Comma-separated containers to scan in the records storage account.')
-param recordsContainers string = ''
+@description('Records database name.')
+param recordsSqlDatabase string = 'records'
 
 resource rg 'Microsoft.Resources/resourceGroups@2024-03-01' = {
   name: rgName
@@ -69,22 +69,12 @@ module watchtower 'modules/watchtower.bicep' = {
     monthlyBudgetUsd: monthlyBudgetUsd
     budgetStartDate: budgetStartDate
     monthlyClaudeBudgetUsd: monthlyClaudeBudgetUsd
-    recordsAccountUrl: empty(recordsStorageAccountId)
-      ? ''
-      : 'https://${last(split(recordsStorageAccountId, '/'))}.blob.${environment().suffixes.storage}'
-    recordsContainers: recordsContainers
+    recordsSqlServer: recordsSqlServer
+    recordsSqlDatabase: recordsSqlDatabase
   }
 }
 
-// Read-only access to the records, granted where the records live (outside rg-watchtower).
-module recordsReader 'modules/records-reader.bicep' = if (!empty(recordsStorageAccountId)) {
-  name: 'watchtower-records-reader'
-  scope: resourceGroup(split(recordsStorageAccountId, '/')[2], split(recordsStorageAccountId, '/')[4])
-  params: {
-    storageAccountName: last(split(recordsStorageAccountId, '/'))
-    principalId: watchtower.outputs.identityPrincipalId
-  }
-}
+// Records read access is granted inside the database (sql/grant_watchtower.sql), not with an Azure role.
 
 output resourceGroup string = rg.name
 output functionAppName string = watchtower.outputs.functionAppName

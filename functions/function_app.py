@@ -66,17 +66,19 @@ def expiry_check(timer: func.TimerRequest) -> None:
             log.exception("domain check failed for %s", domain)
 
 
-@app.timer_trigger(schedule="0 0 * * * *", arg_name="timer", run_on_startup=False)
+@app.timer_trigger(schedule="0 40 12 * * *", arg_name="timer", run_on_startup=False)
 def records_scan(timer: func.TimerRequest) -> None:
-    """Hourly: counts from the records store (retention due, no owner, backup age, growth)."""
+    """Daily, just before the digest: counts from the records database (retention, owners, growth).
+
+    Once a day on purpose: each connection wakes the serverless database for an hour of free-tier allowance.
+    """
     if skip_if_paused("records_scan"):
         return
     s = get_settings()
-    if not (s.records_account_url and s.records_containers):
-        log.info("records_scan: RECORDS_ACCOUNT_URL / RECORDS_CONTAINERS not set, nothing to do")
+    if not s.records_sql_server:
+        log.info("records_scan: RECORDS_SQL_SERVER not set, nothing to do")
         return
-    blobs = records.list_blobs(s.records_account_url, s.records_containers)
-    report = records.scan(blobs, backup_prefix=s.records_backup_prefix)
+    report = records.fetch_health(s.records_sql_server, s.records_sql_database)
     telemetry.record_gauges(report.as_metrics(), {"target": "records"})
 
 
