@@ -2,4 +2,4 @@
 pageViews
 | where timestamp > ago(48h)
 | extend period = iff(timestamp > ago(24h), "last_24h", "prior_24h")
-| summarize views = count(), users = dcount(user_Id), avg_load_ms = round(avg(duration), 0) by period
+| summarize page_views = count(), visitors = dcount(user_Id), avg_load_ms = round(avg(duration), 0) by period

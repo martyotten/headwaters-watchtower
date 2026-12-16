@@ -132,7 +132,7 @@
       "type": 3,
       "content": {
         "version": "KqlItem/1.0",
-        "query": "pageViews\n| summarize views = count(), visitors = dcount(user_Id) by bin(timestamp, 1h)\n| render timechart",
+        "query": "pageViews\n| summarize page_views = count(), visitors = dcount(user_Id) by bin(timestamp, 1h)\n| render timechart",
         "size": 0,
         "title": "Page views and visitors",
         "timeContextFromParameter": "TimeRange",
@@ -168,7 +168,7 @@
       "type": 3,
       "content": {
         "version": "KqlItem/1.0",
-        "query": "pageViews\n| summarize views = count(), avg_load_ms = round(avg(duration), 0) by name\n| top 10 by views",
+        "query": "pageViews\n| summarize page_views = count(), avg_load_ms = round(avg(duration), 0) by name\n| top 10 by page_views",
         "size": 0,
         "title": "Top pages",
         "timeContextFromParameter": "TimeRange",
