@@ -322,6 +322,20 @@ resource alertRules 'Microsoft.Insights/scheduledQueryRules@2023-12-01' = [
   }
 ]
 
+// ---------- dashboard (Azure Workbook, free) ----------
+// The layout lives in infra/workbook.json. Edit it in the portal, then use "Advanced editor" to copy the JSON back.
+resource workbook 'Microsoft.Insights/workbooks@2023-06-01' = {
+  name: guid(resourceGroup().id, 'watchtower-workbook')
+  location: location
+  kind: 'shared'
+  properties: {
+    displayName: 'Headwaters Watchtower'
+    category: 'workbook'
+    sourceId: appInsights.id
+    serializedData: loadTextContent('../workbook.json')
+  }
+}
+
 // ---------- budget ----------
 resource budget 'Microsoft.Consumption/budgets@2023-11-01' = {
   name: '${prefix}-monthly'
@@ -342,3 +356,4 @@ output functionAppName string = functionApp.name
 output identityPrincipalId string = identity.properties.principalId
 output appInsightsConnectionString string = appInsights.properties.ConnectionString
 output digestSender string = digestSender
+output dashboardUrl string = 'https://portal.azure.com/#@${subscription().tenantId}/resource${workbook.id}/workbook'

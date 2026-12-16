@@ -41,6 +41,15 @@ Add the Application Insights browser snippet to the site's pages, using the conn
 `az deployment sub show --name watchtower --query properties.outputs.appInsightsConnectionString.value -o tsv`.
 See [the JavaScript SDK docs](https://learn.microsoft.com/azure/azure-monitor/app/javascript-sdk).
 
+## Dashboard
+
+`scripts/deploy.sh` prints a link to the **Headwaters Watchtower** Azure Workbook: uptime by check, response time
+by region, failed checks, page views and load times, top pages, browser errors, records health, certificate and
+domain countdowns, Claude spend and Watchtower's own Function runs. It's free and opens in the Azure portal.
+The layout is `infra/workbook.json`; change it in the portal, then copy the JSON back from "Advanced editor".
+
+The Application Insights resource (`wt-appi`) also has built-in Availability, Performance, Failures and Usage pages.
+
 ## Stop, resume, delete
 
 | Command | Effect |

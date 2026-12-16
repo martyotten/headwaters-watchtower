@@ -1,0 +1,305 @@
+{
+  "version": "Notebook/1.0",
+  "items": [
+    {
+      "type": 1,
+      "content": {
+        "json": "# Headwaters Watchtower\nUptime, speed and traffic for the Headwaters site, records health, and what Watchtower itself costs."
+      },
+      "name": "title"
+    },
+    {
+      "type": 9,
+      "name": "params",
+      "content": {
+        "version": "KqlParameterItem/1.0",
+        "style": "pills",
+        "queryType": 0,
+        "resourceType": "microsoft.insights/components",
+        "parameters": [
+          {
+            "id": "time-range",
+            "version": "KqlParameterItem/1.0",
+            "name": "TimeRange",
+            "label": "Time range",
+            "type": 4,
+            "isRequired": true,
+            "value": {
+              "durationMs": 86400000
+            },
+            "typeSettings": {
+              "selectableValues": [
+                {
+                  "durationMs": 3600000
+                },
+                {
+                  "durationMs": 86400000
+                },
+                {
+                  "durationMs": 604800000
+                },
+                {
+                  "durationMs": 2592000000
+                }
+              ],
+              "allowCustom": true
+            }
+          }
+        ]
+      }
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "availabilityResults\n| summarize uptime_pct = round(100.0 * countif(success == true) / count(), 2), runs = count() by name\n| order by name asc",
+        "size": 0,
+        "title": "Uptime by check",
+        "timeContextFromParameter": "TimeRange",
+        "timeContext": {
+          "durationMs": 86400000
+        },
+        "queryType": 0,
+        "resourceType": "microsoft.insights/components",
+        "visualization": "tiles",
+        "tileSettings": {
+          "titleContent": {
+            "columnMatch": "name",
+            "formatter": 1
+          },
+          "leftContent": {
+            "columnMatch": "uptime_pct",
+            "formatter": 12,
+            "formatOptions": {
+              "palette": "redGreen",
+              "min": 95,
+              "max": 100
+            },
+            "numberFormat": {
+              "unit": 1,
+              "options": {
+                "maximumFractionDigits": 2
+              }
+            }
+          },
+          "secondaryContent": {
+            "columnMatch": "runs",
+            "formatter": 1
+          },
+          "showBorder": true
+        }
+      },
+      "name": "uptime-tiles",
+      "customWidth": "100"
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "availabilityResults\n| summarize avg_ms = avg(duration) by bin(timestamp, 15m), location\n| render timechart",
+        "size": 0,
+        "title": "Response time by location (ms)",
+        "timeContextFromParameter": "TimeRange",
+        "timeContext": {
+          "durationMs": 86400000
+        },
+        "queryType": 0,
+        "resourceType": "microsoft.insights/components",
+        "visualization": "timechart"
+      },
+      "name": "response-time",
+      "customWidth": "50"
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "availabilityResults\n| where success == false\n| project timestamp, name, location, message\n| order by timestamp desc\n| take 50",
+        "size": 0,
+        "title": "Failed checks",
+        "timeContextFromParameter": "TimeRange",
+        "timeContext": {
+          "durationMs": 86400000
+        },
+        "queryType": 0,
+        "resourceType": "microsoft.insights/components",
+        "visualization": "table"
+      },
+      "name": "failures",
+      "customWidth": "50"
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "pageViews\n| summarize views = count(), visitors = dcount(user_Id) by bin(timestamp, 1h)\n| render timechart",
+        "size": 0,
+        "title": "Page views and visitors",
+        "timeContextFromParameter": "TimeRange",
+        "timeContext": {
+          "durationMs": 86400000
+        },
+        "queryType": 0,
+        "resourceType": "microsoft.insights/components",
+        "visualization": "timechart"
+      },
+      "name": "page-views",
+      "customWidth": "50"
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "pageViews\n| summarize p50 = percentile(duration, 50), p95 = percentile(duration, 95) by bin(timestamp, 1h)\n| render timechart",
+        "size": 0,
+        "title": "Page load time (ms, p50 and p95)",
+        "timeContextFromParameter": "TimeRange",
+        "timeContext": {
+          "durationMs": 86400000
+        },
+        "queryType": 0,
+        "resourceType": "microsoft.insights/components",
+        "visualization": "timechart"
+      },
+      "name": "load-time",
+      "customWidth": "50"
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "pageViews\n| summarize views = count(), avg_load_ms = round(avg(duration), 0) by name\n| top 10 by views",
+        "size": 0,
+        "title": "Top pages",
+        "timeContextFromParameter": "TimeRange",
+        "timeContext": {
+          "durationMs": 86400000
+        },
+        "queryType": 0,
+        "resourceType": "microsoft.insights/components",
+        "visualization": "table"
+      },
+      "name": "top-pages",
+      "customWidth": "50"
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "exceptions\n| where client_Type == 'Browser'\n| summarize count_ = count(), sample = any(outerMessage) by problemId\n| top 10 by count_",
+        "size": 0,
+        "title": "Browser errors",
+        "timeContextFromParameter": "TimeRange",
+        "timeContext": {
+          "durationMs": 86400000
+        },
+        "queryType": 0,
+        "resourceType": "microsoft.insights/components",
+        "visualization": "table"
+      },
+      "name": "browser-errors",
+      "customWidth": "50"
+    },
+    {
+      "type": 1,
+      "content": {
+        "json": "## Records and renewals"
+      },
+      "name": "records-head"
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "customMetrics\n| where timestamp > ago(3d) and customDimensions.target == 'records'\n| summarize arg_max(timestamp, value) by name\n| project metric = name, value, as_of = timestamp\n| order by metric asc",
+        "size": 0,
+        "title": "Records health (latest)",
+        "timeContextFromParameter": "TimeRange",
+        "timeContext": {
+          "durationMs": 86400000
+        },
+        "queryType": 0,
+        "resourceType": "microsoft.insights/components",
+        "visualization": "table"
+      },
+      "name": "records",
+      "customWidth": "50"
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "customMetrics\n| where timestamp > ago(3d) and name in ('ssl_days_left', 'domain_days_left')\n| summarize arg_max(timestamp, value) by name, target = tostring(customDimensions.target)\n| project check = name, target, days_left = value",
+        "size": 0,
+        "title": "Days until certificate and domain expire",
+        "timeContextFromParameter": "TimeRange",
+        "timeContext": {
+          "durationMs": 86400000
+        },
+        "queryType": 0,
+        "resourceType": "microsoft.insights/components",
+        "visualization": "table",
+        "gridSettings": {
+          "formatters": [
+            {
+              "columnMatch": "days_left",
+              "formatter": 8,
+              "formatOptions": {
+                "palette": "redGreen",
+                "min": 14,
+                "max": 90
+              }
+            }
+          ]
+        }
+      },
+      "name": "expiry",
+      "customWidth": "50"
+    },
+    {
+      "type": 1,
+      "content": {
+        "json": "## Watchtower itself"
+      },
+      "name": "cost-head"
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "customMetrics\n| where name == 'claude_cost_usd'\n| summarize usd = sum(value) by bin(timestamp, 1d)\n| render columnchart",
+        "size": 0,
+        "title": "Claude spend per digest (USD)",
+        "timeContextFromParameter": "TimeRange",
+        "timeContext": {
+          "durationMs": 86400000
+        },
+        "queryType": 0,
+        "resourceType": "microsoft.insights/components",
+        "visualization": "barchart"
+      },
+      "name": "claude-spend",
+      "customWidth": "50"
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "requests\n| summarize runs = count(), failed = countif(success == false), avg_ms = round(avg(duration), 0) by function = operation_Name",
+        "size": 0,
+        "title": "Watchtower Function runs",
+        "timeContextFromParameter": "TimeRange",
+        "timeContext": {
+          "durationMs": 86400000
+        },
+        "queryType": 0,
+        "resourceType": "microsoft.insights/components",
+        "visualization": "table"
+      },
+      "name": "fn-health",
+      "customWidth": "50"
+    }
+  ],
+  "isLocked": false,
+  "$schema": "https://github.com/Microsoft/Application-Insights-Workbooks/blob/master/schema/workbook.json"
+}
