@@ -80,3 +80,4 @@ output resourceGroup string = rg.name
 output functionAppName string = watchtower.outputs.functionAppName
 output appInsightsConnectionString string = watchtower.outputs.appInsightsConnectionString
 output digestSender string = watchtower.outputs.digestSender
+output dashboardUrl string = watchtower.outputs.dashboardUrl

@@ -29,5 +29,6 @@ echo "Publishing Functions to $APP..."
 
 echo
 echo "Done. Function app: $APP (resource group rg-watchtower)."
+echo "Dashboard: $(az deployment sub show --name watchtower --query properties.outputs.dashboardUrl.value -o tsv)"
 echo "Pause:    scripts/pause.sh       Resume: scripts/pause.sh off"
 echo "Stop all: scripts/stop_all.sh    Delete: scripts/teardown.sh"
