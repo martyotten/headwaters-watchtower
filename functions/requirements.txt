@@ -7,3 +7,4 @@ azure-storage-blob>=12.20
 azure-communication-email>=1.0
 anthropic>=2.20
 requests>=2.32
+pyodbc>=5.1

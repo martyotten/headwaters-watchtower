@@ -1,25 +1,24 @@
-"""Records-management metrics from Blob storage.
+"""Records-management metrics from the Headwaters records database (Azure SQL).
 
-Assumed layout (change `scan` if Headwaters records live elsewhere):
-- One or more containers hold the records.
-- Each record blob may carry metadata `retain_until` (YYYY-MM-DD) and `owner`.
-- Backups land under RECORDS_BACKUP_PREFIX (default `backups/`) in any of those containers.
+Watchtower reads one view, `dbo.records_health` (see sql/schema.sql), which returns counts only.
+Its database user can read that view and nothing else, so no titles, owners or links ever reach
+telemetry or Claude.
 
-Only counts leave this module; no file names or owners are sent to telemetry or to Claude.
+The database is serverless and free-tier: every connection wakes it, and it stays up for an hour.
+So the scan runs once a day, which keeps it well inside the monthly free allowance.
 """
 
 from __future__ import annotations
 
+import logging
+import struct
+import time
 from dataclasses import asdict, dataclass
-from datetime import UTC, date, datetime, timedelta
 
+log = logging.getLogger("watchtower")
 
-@dataclass
-class BlobInfo:
-    name: str
-    size: int
-    last_modified: datetime
-    metadata: dict[str, str]
+HEALTH_QUERY = "SELECT * FROM dbo.records_health"
+SQL_COPT_SS_ACCESS_TOKEN = 1256  # pyodbc attribute for an Entra access token
 
 
 @dataclass
@@ -30,59 +29,47 @@ class RecordsReport:
     records_without_retention: int = 0
     retention_overdue: int = 0
     retention_due_30d: int = 0
-    newest_backup_age_hours: float = -1.0  # -1 means no backup found
+    records_on_legal_hold: int = 0
+    records_added_24h: int = 0
 
     def as_metrics(self) -> dict[str, float]:
         return {k: float(v) for k, v in asdict(self).items()}
 
 
-def _retain_until(meta: dict[str, str]) -> date | None:
-    raw = {k.lower(): v for k, v in meta.items()}.get("retain_until")
-    if not raw:
-        return None
-    try:
-        return date.fromisoformat(raw[:10])
-    except ValueError:
-        return None
+def report_from_row(row: dict) -> RecordsReport:
+    """Build a report from the view's single row. Unknown columns are ignored; NULLs count as 0."""
+    fields = RecordsReport.__dataclass_fields__
+    return RecordsReport(**{k: int(row.get(k) or 0) for k in fields})
 
 
-def scan(
-    blobs: list[BlobInfo], now: datetime | None = None, backup_prefix: str = "backups/"
-) -> RecordsReport:
-    now = now or datetime.now(UTC)
-    today = now.date()
-    report = RecordsReport()
-    newest_backup: datetime | None = None
-    for blob in blobs:
-        if backup_prefix and blob.name.startswith(backup_prefix):
-            if newest_backup is None or blob.last_modified > newest_backup:
-                newest_backup = blob.last_modified
-            continue
-        report.records_total += 1
-        report.records_bytes += blob.size
-        meta = {k.lower(): v for k, v in blob.metadata.items()}
-        if not meta.get("owner"):
-            report.records_without_owner += 1
-        until = _retain_until(meta)
-        if until is None:
-            report.records_without_retention += 1
-        elif until < today:
-            report.retention_overdue += 1
-        elif until <= today + timedelta(days=30):
-            report.retention_due_30d += 1
-    if newest_backup is not None:
-        report.newest_backup_age_hours = round((now - newest_backup).total_seconds() / 3600, 1)
-    return report
-
-
-def list_blobs(account_url: str, containers: list[str]) -> list[BlobInfo]:
-    """List blobs with metadata using the Function's managed identity (Storage Blob Data Reader)."""
+def _token_struct() -> bytes:
     from azure.identity import DefaultAzureCredential
-    from azure.storage.blob import BlobServiceClient
 
-    service = BlobServiceClient(account_url, credential=DefaultAzureCredential())
-    out: list[BlobInfo] = []
-    for name in containers:
-        for b in service.get_container_client(name).list_blobs(include=["metadata"]):
-            out.append(BlobInfo(f"{b.name}", b.size or 0, b.last_modified, dict(b.metadata or {})))
-    return out
+    token = DefaultAzureCredential().get_token("https://database.windows.net/.default").token
+    raw = token.encode("utf-16-le")
+    return struct.pack(f"<I{len(raw)}s", len(raw), raw)
+
+
+def fetch_health(server: str, database: str, attempts: int = 3) -> RecordsReport:
+    """Query the view with the Function's managed identity. Retries while a paused database resumes."""
+    import pyodbc
+
+    conn_str = (
+        "Driver={ODBC Driver 18 for SQL Server};"
+        f"Server=tcp:{server},1433;Database={database};"
+        "Encrypt=yes;TrustServerCertificate=no;Connection Timeout=60"
+    )
+    for attempt in range(1, attempts + 1):
+        try:
+            with pyodbc.connect(conn_str, attrs_before={SQL_COPT_SS_ACCESS_TOKEN: _token_struct()}) as conn:
+                cursor = conn.cursor()
+                cursor.execute(HEALTH_QUERY)
+                columns = [c[0] for c in cursor.description]
+                row = cursor.fetchone()
+                return report_from_row(dict(zip(columns, row, strict=False)) if row else {})
+        except pyodbc.Error:
+            if attempt == attempts:
+                raise
+            log.warning("records database not ready (attempt %s), retrying in 30 s", attempt)
+            time.sleep(30)
+    raise RuntimeError("unreachable")

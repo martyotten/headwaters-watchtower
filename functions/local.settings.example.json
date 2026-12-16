@@ -7,8 +7,8 @@
     "SITE_URLS": "https://www.example.com",
     "APPLICATIONINSIGHTS_CONNECTION_STRING": "",
     "LOG_ANALYTICS_WORKSPACE_ID": "",
-    "RECORDS_ACCOUNT_URL": "",
-    "RECORDS_CONTAINERS": "",
+    "RECORDS_SQL_SERVER": "",
+    "RECORDS_SQL_DATABASE": "records",
     "ANTHROPIC_API_KEY": "",
     "MONTHLY_CLAUDE_BUDGET_USD": "2"
   }
