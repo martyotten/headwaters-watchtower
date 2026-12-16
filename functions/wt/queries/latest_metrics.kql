@@ -1,0 +1,7 @@
+// Latest value of each Watchtower metric (records, certificate and domain expiry).
+customMetrics
+| where timestamp > ago(2d)
+| where name startswith "records_" or name in ("newest_backup_age_hours", "ssl_days_left", "domain_days_left")
+| extend target = tostring(customDimensions.target)
+| summarize arg_max(timestamp, value) by name, target
+| project name, target, value

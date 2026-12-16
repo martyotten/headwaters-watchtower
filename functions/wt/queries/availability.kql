@@ -1,0 +1,8 @@
+// Availability by test and location: last 24 hours against the 24 hours before.
+availabilityResults
+| where timestamp > ago(48h)
+| extend period = iff(timestamp > ago(24h), "last_24h", "prior_24h")
+| summarize runs = count(), failures = countif(success == false),
+            avg_ms = round(avg(duration), 0), p95_ms = round(percentile(duration, 95), 0)
+          by period, name, location
+| order by name asc, location asc, period asc

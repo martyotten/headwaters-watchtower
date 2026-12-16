@@ -1,0 +1,9 @@
+# Installed by the Functions remote build. Keep in step with ../pyproject.toml.
+azure-functions>=1.21
+azure-identity>=1.17
+azure-monitor-query>=1.4
+azure-monitor-opentelemetry>=1.6
+azure-storage-blob>=12.20
+azure-communication-email>=1.0
+anthropic>=2.20
+requests>=2.32

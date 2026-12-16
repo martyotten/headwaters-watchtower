@@ -1,0 +1,15 @@
+{
+  "IsEncrypted": false,
+  "Values": {
+    "FUNCTIONS_WORKER_RUNTIME": "python",
+    "AzureWebJobsStorage": "UseDevelopmentStorage=true",
+    "WATCHTOWER_PAUSED": "false",
+    "SITE_URLS": "https://www.example.com",
+    "APPLICATIONINSIGHTS_CONNECTION_STRING": "",
+    "LOG_ANALYTICS_WORKSPACE_ID": "",
+    "RECORDS_ACCOUNT_URL": "",
+    "RECORDS_CONTAINERS": "",
+    "ANTHROPIC_API_KEY": "",
+    "MONTHLY_CLAUDE_BUDGET_USD": "2"
+  }
+}

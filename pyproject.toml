@@ -1,0 +1,32 @@
+[project]
+name = "headwaters-watchtower"
+version = "0.1.0"
+description = "Low-cost telemetry for the Headwaters site and records, with a read-only daily Claude digest."
+requires-python = ">=3.12"
+dependencies = [
+  "azure-functions>=1.21",
+  "azure-identity>=1.17",
+  "azure-monitor-query>=1.4",
+  "azure-monitor-opentelemetry>=1.6",
+  "azure-storage-blob>=12.20",
+  "azure-communication-email>=1.0",
+  "anthropic>=2.20",
+  "requests>=2.32",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8.0", "ruff>=0.6"]
+
+[tool.ruff]
+line-length = 110
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["functions"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["wt"]

@@ -1,0 +1,58 @@
+name: watchtower
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r functions/requirements.txt pytest ruff
+      - run: ruff check .
+      - run: pytest -q
+      - run: az bicep build --file infra/main.bicep --stdout > /dev/null
+
+  # Runs only once you have set up GitHub-to-Azure OIDC and the repo variable WATCHTOWER_DEPLOY=true.
+  # See README.md, "Automate deploys".
+  deploy:
+    needs: check
+    if: github.event_name != 'pull_request' && vars.WATCHTOWER_DEPLOY == 'true'
+    runs-on: ubuntu-latest
+    environment: watchtower
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      - name: Deploy infrastructure
+        id: infra
+        run: |
+          az deployment sub create --name watchtower --location "${{ vars.WATCHTOWER_LOCATION || 'centralus' }}" \
+            --template-file infra/main.bicep \
+            --parameters siteUrls='${{ vars.WATCHTOWER_SITE_URLS }}' \
+                         ownerEmail='${{ secrets.WATCHTOWER_OWNER_EMAIL }}' \
+                         anthropicApiKey='${{ secrets.ANTHROPIC_API_KEY }}' \
+                         recordsStorageAccountId='${{ vars.WATCHTOWER_RECORDS_STORAGE_ACCOUNT_ID }}' \
+                         recordsContainers='${{ vars.WATCHTOWER_RECORDS_CONTAINERS }}' \
+            --output none
+          echo "app=$(az deployment sub show --name watchtower --query properties.outputs.functionAppName.value -o tsv)" >> "$GITHUB_OUTPUT"
+      - uses: Azure/functions-action@v1
+        with:
+          app-name: ${{ steps.infra.outputs.app }}
+          package: functions
+          sku: flexconsumption
+          remote-build: true

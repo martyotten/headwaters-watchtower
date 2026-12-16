@@ -1,0 +1,5 @@
+// Top browser errors in the last 24 hours.
+exceptions
+| where timestamp > ago(24h) and client_Type == "Browser"
+| summarize count_ = count(), sample = any(outerMessage) by problemId
+| top 5 by count_
