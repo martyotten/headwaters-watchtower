@@ -272,6 +272,7 @@ var alerts = [
     frequency: 'PT15M'
     window: 'PT15M'
     threshold: 2
+    autoMitigate: true
     query: 'availabilityResults | where success == false'
   }
   {
@@ -281,6 +282,7 @@ var alerts = [
     frequency: 'P1D'
     window: 'P2D'
     threshold: 1
+    autoMitigate: false // Azure refuses auto-resolve on rules evaluated once a day
     query: 'customMetrics | where name in ("ssl_days_left", "domain_days_left") | summarize arg_max(timestamp, value) by name, target = tostring(customDimensions.target) | where value < 21'
   }
   {
@@ -290,6 +292,7 @@ var alerts = [
     frequency: 'PT1H'
     window: 'PT1H'
     threshold: 3
+    autoMitigate: true
     query: 'requests | where success == false and cloud_RoleName =~ "${functionAppName}"'
   }
 ]
@@ -305,7 +308,7 @@ resource alertRules 'Microsoft.Insights/scheduledQueryRules@2023-12-01' = [
       evaluationFrequency: a.frequency
       windowSize: a.window
       scopes: [appInsights.id]
-      autoMitigate: true
+      autoMitigate: a.autoMitigate
       criteria: {
         allOf: [
           {
