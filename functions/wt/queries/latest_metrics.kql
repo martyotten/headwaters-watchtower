@@ -1,7 +1,7 @@
 // Latest value of each Watchtower metric (records database, certificate and domain expiry).
-customMetrics
-| where timestamp > ago(2d)
-| where name startswith "records_" or name in ("retention_overdue", "retention_due_30d", "ssl_days_left", "domain_days_left")
-| extend target = tostring(customDimensions.target)
-| summarize arg_max(timestamp, value) by name, target
-| project name, target, value
+union isfuzzy=true AppMetrics
+| where TimeGenerated > ago(2d)
+| where Name startswith "records_" or Name in ("retention_overdue", "retention_due_30d", "ssl_days_left", "domain_days_left")
+| extend target = tostring(Properties.target), value = Sum / iff(ItemCount > 0, ItemCount, 1)
+| summarize arg_max(TimeGenerated, value) by Name, target
+| project name = Name, target, value

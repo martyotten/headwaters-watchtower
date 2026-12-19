@@ -1,5 +1,5 @@
 // Real-user traffic and load time from the browser snippet.
-pageViews
-| where timestamp > ago(48h)
-| extend period = iff(timestamp > ago(24h), "last_24h", "prior_24h")
-| summarize page_views = count(), visitors = dcount(user_Id), avg_load_ms = round(avg(duration), 0) by period
+union isfuzzy=true AppPageViews
+| where TimeGenerated > ago(48h)
+| extend period = iff(TimeGenerated > ago(24h), "last_24h", "prior_24h")
+| summarize page_views = count(), visitors = dcount(UserId), avg_load_ms = round(avg(DurationMs), 0) by period

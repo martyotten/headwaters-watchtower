@@ -96,6 +96,12 @@ def rows_of(result: Any) -> list[dict[str, Any]]:
     return [dict(zip(table.columns, row, strict=False)) for row in table.rows]
 
 
+def error_detail(exc: Exception, limit: int = 300) -> str:
+    """A short, single-line reason for a failed query, so the note (and you) can see what broke."""
+    text = " ".join(str(getattr(exc, "message", None) or exc).split())
+    return text[:limit]
+
+
 def run_queries(workspace_id: str, names: list[str]) -> dict[str, Any]:
     from datetime import timedelta
 
@@ -110,7 +116,7 @@ def run_queries(workspace_id: str, names: list[str]) -> dict[str, Any]:
             out[name] = rows_of(result)
         except Exception as exc:  # one failed query should not sink the note
             log.exception("query %s failed", name)
-            out[name] = {"error": type(exc).__name__}
+            out[name] = {"error": type(exc).__name__, "detail": error_detail(exc)}
     return out
 
 

@@ -1,5 +1,5 @@
 // Top browser errors in the last 24 hours.
-exceptions
-| where timestamp > ago(24h) and client_Type == "Browser"
-| summarize count_ = count(), sample = any(outerMessage) by problemId
+union isfuzzy=true AppExceptions
+| where TimeGenerated > ago(24h) and ClientType == "Browser"
+| summarize count_ = count(), sample = take_any(OuterMessage) by ProblemId
 | top 5 by count_

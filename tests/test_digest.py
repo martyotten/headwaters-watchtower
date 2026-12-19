@@ -49,3 +49,22 @@ def test_rows_of():
         {"name": "b", "value": 2},
     ]
     assert digest.rows_of(SimpleNamespace(tables=[])) == []
+
+
+CLASSIC_TABLES = ("availabilityResults", "pageViews", "exceptions", "requests", "customMetrics")
+
+
+def test_queries_use_workspace_table_names():
+    # The digest queries the Log Analytics workspace, where App Insights data lives in App* tables.
+    # Classic names fail there with HttpResponseError (the 2026-12-19 "degraded" digest).
+    for name in digest.DIGEST_QUERIES + ["claude_spend_month"]:
+        lines = digest.load_query(name).splitlines()
+        first = next(line for line in lines if line.strip() and not line.startswith("//"))
+        assert first.startswith("union isfuzzy=true App"), name
+        assert not any(first.strip().endswith(t) for t in CLASSIC_TABLES), name
+
+
+def test_error_detail_is_short_and_single_line():
+    exc = RuntimeError("Failed to resolve table\n 'pageViews'" + "x" * 500)
+    detail = digest.error_detail(exc)
+    assert "\n" not in detail and len(detail) <= 300

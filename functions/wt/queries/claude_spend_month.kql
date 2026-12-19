@@ -1,4 +1,4 @@
 // Claude spend this month, from the cost the digest records after each call.
-customMetrics
-| where timestamp > startofmonth(now()) and name == "claude_cost_usd"
-| summarize usd = sum(value)
+union isfuzzy=true AppMetrics
+| where TimeGenerated > startofmonth(now()) and Name == "claude_cost_usd"
+| summarize usd = sum(Sum)

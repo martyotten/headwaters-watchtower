@@ -1,4 +1,4 @@
 // Watchtower's own Function runs that failed in the last 24 hours.
-requests
-| where timestamp > ago(24h) and success == false
-| summarize failures = count() by operation_Name
+union isfuzzy=true AppRequests
+| where TimeGenerated > ago(24h) and Success == false
+| summarize failures = count() by OperationName
