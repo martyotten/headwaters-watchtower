@@ -107,7 +107,15 @@ def daily_digest(timer: func.TimerRequest) -> None:
     import anthropic
 
     note = digest.summarize(anthropic.Anthropic(), s.model_for("digest"), data)
-    telemetry.record_gauges({"claude_cost_usd": note.cost_usd}, {"model": note.model, "task": "digest"})
+    try:
+        conn = s.app_insights_connection_string or ""
+        ikey = telemetry.parse_connection_string(conn)["InstrumentationKey"]
+        cost = telemetry.metric_envelope(
+            ikey, "claude_cost_usd", note.cost_usd, {"model": note.model, "task": "digest"}
+        )
+        telemetry.send_envelopes(conn, [cost])
+    except Exception:  # losing one cost record should not stop the email
+        log.exception("could not record Claude cost")
     log.info("digest: %s in, %s out, $%.4f", note.input_tokens, note.output_tokens, note.cost_usd)
 
     if s.acs_connection_string and s.digest_from and s.digest_to:
