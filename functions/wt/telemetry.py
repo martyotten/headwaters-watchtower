@@ -4,8 +4,9 @@ Two paths, on purpose, so you see both:
 - Availability results go straight to the ingestion endpoint as `AvailabilityData` envelopes, the same
   thing the Application Insights SDKs send. OpenTelemetry has no availability signal, so this is how
   the Function probe shows up next to the managed availability test in `availabilityResults`.
-- Metrics (records counts, certificate days left, Claude spend) go through OpenTelemetry with the
+- "Latest value" metrics (records counts, certificate days left) go through OpenTelemetry with the
   Azure Monitor exporter, and land in `customMetrics`.
+- Claude spend is summed over the month, so each call's cost is sent once as a `MetricData` envelope.
 """
 
 from __future__ import annotations
@@ -62,6 +63,31 @@ def availability_envelope(
                 "success": success,
                 "runLocation": location,
                 "message": message[:1000],
+                "properties": properties or {},
+            },
+        },
+    }
+
+
+def metric_envelope(
+    ikey: str,
+    name: str,
+    value: float,
+    properties: dict[str, str] | None = None,
+    when: datetime | None = None,
+) -> dict:
+    """One metric value, sent once. OpenTelemetry gauges re-export their last value every minute
+    for as long as the process lives, which is right for "latest value" metrics but makes a sum
+    (such as Claude spend this month) count the same call many times."""
+    return {
+        "name": f"Microsoft.ApplicationInsights.{ikey.replace('-', '')}.Metric",
+        "time": (when or datetime.now(UTC)).isoformat(),
+        "iKey": ikey,
+        "data": {
+            "baseType": "MetricData",
+            "baseData": {
+                "ver": 2,
+                "metrics": [{"name": name, "kind": 0, "value": value, "count": 1}],
                 "properties": properties or {},
             },
         },
